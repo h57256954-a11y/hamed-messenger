@@ -15,13 +15,7 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v1
-        with:
-          version: latest
-
-      - name: Deploy register-username
-        run: supabase functions deploy register-username --project-ref tbdkzanyvrrjhfriyjav
+run: supabase functions deploy register-username --project-ref tbdkzanyvrrjhfriyjav --yes
+      
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
