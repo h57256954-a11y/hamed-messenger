@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HAMED Messenger</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#07110d;color:#e7f5ec;font-family:Tahoma,Arial,sans-serif;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:18px}
+    .card{width:100%;max-width:430px;background:#0d1b14;border:1px solid #1d4931;border-radius:18px;padding:24px;box-shadow:0 8px 30px #0008}
+    h1{margin:0 0 8px;text-align:center;color:#42d879}p{line-height:1.8;color:#a8c7b3;font-size:14px}
+    label{display:block;margin:15px 0 7px;font-size:14px;font-weight:bold}
+    input{width:100%;padding:13px;border:1px solid #28583b;background:#08130d;color:#e7f5ec;border-radius:10px;font-size:15px;direction:ltr}
+    button{width:100%;border:0;border-radius:10px;padding:13px;margin-top:12px;font-size:15px;font-weight:bold;cursor:pointer}
+    .primary{background:#159447;color:#fff}.secondary{background:#eaf0ff;color:#42d879}
+    #status{margin-top:15px;padding:10px;border-radius:9px;background:#102319;color:#d9f5e3;white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.7}
+    .small{font-size:12px;color:#8eaa98}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>HAMED</h1>
+    <p style="text-align:center">ورود و ثبت‌نام با نام کاربری</p>
+
+    <label for="username">نام کاربری</label>
+    <input id="username" autocomplete="username" placeholder="مثلاً hamd37423" maxlength="24">
+
+    <label for="password">رمز عبور</label>
+    <input id="password" type="password" autocomplete="new-password" placeholder="حداقل ۸ نویسه">
+
+    <label for="passwordConfirm">تکرار رمز عبور (فقط برای ثبت‌نام)</label>
+    <input id="passwordConfirm" type="password" autocomplete="new-password" placeholder="رمز عبور را دوباره وارد کنید">
+
+    <button class="primary" id="login">ورود</button>
+    <button class="secondary" id="signup">ساخت حساب جدید</button>
+    <button class="secondary" id="logout" hidden>خروج از حساب</button>
+
+    <div id="status" role="status">برای ورود، نام کاربری و رمز عبور را وارد کنید.</div>
+    <p class="small">این نسخه فقط ورود و ثبت‌نام را انجام می‌دهد؛ بخش گفت‌وگو هنوز به آن متصل نشده است.</p>
+
+
+  </main>
+
+<script>
+const SUPABASE_URL = "https://tbdkzanyvrrjhfriyjav.supabase.co";
+const SUPABASE_PUBLIC_KEY = "sb_publishable_EEUteEowF3AXvE-WyFYG9A_wYT9LHCs";
+const $ = (id) => document.getElementById(id);
+const statusBox = $("status");
+
+function show(message){ statusBox.textContent = message; }
+function getKey(){ return SUPABASE_PUBLIC_KEY; }
+
+async function authRequest(endpoint){
+  const username = $("username").value.trim().toLowerCase();
+  const password = $("password").value;
+  const anonKey = getKey();
+
+  if (!/^[a-z0-9_]{3,24}$/.test(username)) return show("نام کاربری باید ۳ تا ۲۴ حرف انگلیسی کوچک، عدد یا زیرخط باشد.");
+  if (password.length < 8) return show("رمز عبور باید حداقل ۸ نویسه باشد.");
+  if (endpoint === "register-username") {
+    const passwordConfirm = $("passwordConfirm").value;
+    if (!passwordConfirm) return show("لطفاً تکرار رمز عبور را وارد کنید.");
+    if (password !== passwordConfirm) return show("رمز عبور و تکرار آن یکسان نیستند.");
+  }
+  if (!anonKey) return show("تنظیمات اتصال پروژه کامل نیست.");
+
+  show("در حال اتصال...");
+  try {
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/${endpoint}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": anonKey,
+        "Authorization": `Bearer ${anonKey}`
+      },
+      body: JSON.stringify({ username, password })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      show(result.error || `خطا در ارتباط با سرور (${response.status})`);
+      return;
+    }
+    if (endpoint === "login-username" && result.session) {
+      localStorage.setItem("hamed_session", JSON.stringify(result.session));
+      localStorage.setItem("hamed_user", JSON.stringify(result.user || {}));
+      $("logout").hidden = false;
+      show("ورود موفق بود. بخش گفت‌وگو هنوز در این نسخه فعال نشده است.");
+    } else {
+      show("ثبت‌نام با موفقیت انجام شد. اکنون با همان نام کاربری و رمز عبور وارد شوید.");
+    }
+  } catch (e) {
+    show("اتصال برقرار نشد. اینترنت گوشی را بررسی کنید و دوباره تلاش کنید.");
+  }
+}
+
+$("login").addEventListener("click", () => authRequest("login-username"));
+$("signup").addEventListener("click", () => authRequest("register-username"));
+$("logout").addEventListener("click", () => {
+  localStorage.removeItem("hamed_session");
+  localStorage.removeItem("hamed_user");
+  $("logout").hidden = true;
+  show("از حساب خارج شدید.");
+});
+if (localStorage.getItem("hamed_session")) $("logout").hidden = false;
+</script>
+</body>
+</html>
